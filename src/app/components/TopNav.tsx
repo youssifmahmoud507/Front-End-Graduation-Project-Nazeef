@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { Menu, X, ShoppingBag, User, LogOut, MapPin, HelpCircle, ChevronDown, Home, Wallet } from 'lucide-react';
@@ -57,6 +57,8 @@ export function TopNav() {
   const displayName = user?.firstName || user?.name || "Account";
   const avatarUrl = user?.avatarUrl?.trim() || "";
 
+  const glowRef = useRef<HTMLDivElement>(null);
+
   const handleLogout = () => {
     logout();
     setUserMenu(false);
@@ -70,12 +72,18 @@ export function TopNav() {
         animate={{ y: 0, opacity: 1 }}
         transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
         onMouseMove={(event) => {
+          const glow = glowRef.current;
+          if (!glow) return;
           const rect = event.currentTarget.getBoundingClientRect();
-          event.currentTarget.style.setProperty("--mx", `${event.clientX - rect.left}px`);
-          event.currentTarget.style.setProperty("--my", `${event.clientY - rect.top}px`);
+          // اللمعة (200px) متمركزة على مؤشر الماوس
+          glow.style.transform = `translate3d(${event.clientX - rect.left - 100}px, ${event.clientY - rect.top - 100}px, 0)`;
         }}
         className="ndeef-topnav-shell fixed top-0 left-0 right-0 z-50 border-b border-slate-200/80 bg-white shadow-[0_8px_24px_rgba(15,23,42,0.08)]"
       >
+        {/* لمعة بيضا بتتحرك مع الماوس جوه النافبار */}
+        <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+          <div ref={glowRef} className="ndeef-topnav-glow" />
+        </div>
         <div className="max-w-7xl mx-auto px-4 sm:px-5 lg:px-6 h-[64px] flex items-center justify-between gap-3 lg:gap-5">
           {/* Logo */}
           <NazeefLogo />

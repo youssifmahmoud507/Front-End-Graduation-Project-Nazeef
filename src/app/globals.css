@@ -556,23 +556,34 @@ html.dark .ndeef-topnav-menu-text {
   opacity: 1;
 }
 
-/* اللمعة البيضا في النافبار بتتحرك مع الماوس (--mx/--my بيتظبطوا من TopNav) */
+/* اللمعة البيضا القديمة (ثابتة) اتشالت، واللمعة المتحركة هي .ndeef-topnav-glow جوه TopNav */
 .ndeef-topnav-shell::after {
-  background: radial-gradient(
-    circle 180px at var(--mx, 50%) var(--my, 50%),
-    rgba(255, 255, 255, 0.55),
-    rgba(255, 255, 255, 0.18) 45%,
-    transparent 75%
-  );
+  display: none;
 }
 
-html.dark .ndeef-topnav-shell::after {
-  background: radial-gradient(
-    circle 180px at var(--mx, 50%) var(--my, 50%),
-    rgba(255, 255, 255, 0.22),
-    rgba(255, 255, 255, 0.06) 45%,
-    transparent 75%
-  );
+.ndeef-topnav-glow {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 200px;
+  height: 200px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0.2) 45%, transparent 70%);
+  opacity: 0;
+  transition: opacity 220ms ease;
+  will-change: transform;
+}
+
+.ndeef-topnav-shell:hover .ndeef-topnav-glow {
+  opacity: 1;
+}
+
+html:not(.dark) .ndeef-topnav-glow {
+  background: radial-gradient(circle, rgba(29, 96, 118, 0.16), rgba(29, 96, 118, 0.05) 45%, transparent 70%);
+}
+
+html.dark .ndeef-topnav-glow {
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.26), rgba(255, 255, 255, 0.08) 45%, transparent 70%);
 }
 
 html.dark body::before {

@@ -650,7 +650,10 @@ const PLACEHOLDER_IMAGES = [
 function getErrorMessage(data: unknown, fallback = "Request failed.") {
   if (!data) return fallback;
 
-  if (typeof data === "string") return sanitizeUserMessage(data);
+  // الرسالة اللي فيها تفاصيل تقنية بتتبدل بالرسالة العامة (fallback) بتاعة الـ status
+  const clean = (value: string) => (looksSensitiveMessage(value) ? fallback : value);
+
+  if (typeof data === "string") return clean(data);
 
   if (typeof data === "object") {
     const record = data as Record<string, unknown>;
@@ -663,9 +666,9 @@ function getErrorMessage(data: unknown, fallback = "Request failed.") {
       }
     }
 
-    if (typeof record.message === "string") return sanitizeUserMessage(record.message);
-    if (typeof record.Message === "string") return sanitizeUserMessage(record.Message);
-    if (typeof record.title === "string") return sanitizeUserMessage(record.title);
+    if (typeof record.message === "string") return clean(record.message);
+    if (typeof record.Message === "string") return clean(record.Message);
+    if (typeof record.title === "string") return clean(record.title);
   }
 
   return fallback;
@@ -719,19 +722,13 @@ function looksSensitiveMessage(value: string) {
     "stack trace",
     "stacktrace",
     "exception",
-    " at ",
+    "   at ",
     "select ",
-    "insert ",
-    "update ",
-    "delete ",
+    "insert into",
+    "update set",
+    "delete from",
     "bearer ",
-    "token",
   ].some((token) => normalized.includes(token));
-}
-
-function sanitizeUserMessage(value: string | undefined, status?: number) {
-  if (!value) return getSafeErrorMessage(status);
-  return looksSensitiveMessage(value) ? getSafeErrorMessage(status) : value;
 }
 
 async function request<T>(

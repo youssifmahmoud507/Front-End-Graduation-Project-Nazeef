@@ -501,7 +501,11 @@ export default function SignupPage({ initialRole }: { initialRole?: string | nul
     }
 
     setSocialLoad(provider);
-    const result = await socialLogin(provider, credential);
+    const result = await socialLogin(
+      provider,
+      credential,
+      accountType === "Courier" ? "Courier" : "Customer",
+    );
     setSocialLoad("");
 
     if (result.ok) {
