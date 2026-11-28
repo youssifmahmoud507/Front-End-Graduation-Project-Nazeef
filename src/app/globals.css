@@ -556,6 +556,25 @@ html.dark .ndeef-topnav-menu-text {
   opacity: 1;
 }
 
+/* اللمعة البيضا في النافبار بتتحرك مع الماوس (--mx/--my بيتظبطوا من TopNav) */
+.ndeef-topnav-shell::after {
+  background: radial-gradient(
+    circle 180px at var(--mx, 50%) var(--my, 50%),
+    rgba(255, 255, 255, 0.55),
+    rgba(255, 255, 255, 0.18) 45%,
+    transparent 75%
+  );
+}
+
+html.dark .ndeef-topnav-shell::after {
+  background: radial-gradient(
+    circle 180px at var(--mx, 50%) var(--my, 50%),
+    rgba(255, 255, 255, 0.22),
+    rgba(255, 255, 255, 0.06) 45%,
+    transparent 75%
+  );
+}
+
 html.dark body::before {
   background-image:
     linear-gradient(rgba(125, 211, 252, 0.06) 1px, transparent 1px),

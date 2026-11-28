@@ -69,6 +69,11 @@ export function TopNav() {
         initial={prefersReducedMotion ? false : { y: -24, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+        onMouseMove={(event) => {
+          const rect = event.currentTarget.getBoundingClientRect();
+          event.currentTarget.style.setProperty("--mx", `${event.clientX - rect.left}px`);
+          event.currentTarget.style.setProperty("--my", `${event.clientY - rect.top}px`);
+        }}
         className="ndeef-topnav-shell fixed top-0 left-0 right-0 z-50 border-b border-slate-200/80 bg-white shadow-[0_8px_24px_rgba(15,23,42,0.08)]"
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-5 lg:px-6 h-[64px] flex items-center justify-between gap-3 lg:gap-5">
