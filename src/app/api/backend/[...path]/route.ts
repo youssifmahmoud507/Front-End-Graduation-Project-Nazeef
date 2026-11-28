@@ -8,7 +8,12 @@ async function proxyRequest(
   { params }: { params: Promise<{ path: string[] }> },
 ) {
   const resolvedParams = await params;
-  const backendPath = resolvedParams.path?.join("/") ?? "";
+  const segments = resolvedParams.path ?? [];
+  // منع path traversal (../) أو segments غريبة
+  if (segments.some((segment) => segment === ".." || segment === "." || segment.includes("\\"))) {
+    return NextResponse.json({ message: "Invalid path" }, { status: 400 });
+  }
+  const backendPath = segments.join("/");
   const backendUrl = new URL(`/api/${backendPath}`, BACKEND_BASE_URL);
   backendUrl.search = request.nextUrl.search;
 
@@ -20,6 +25,13 @@ async function proxyRequest(
   if (authorization) headers.set("authorization", authorization);
   if (contentType) headers.set("content-type", contentType);
   if (accept) headers.set("accept", accept);
+
+  // نمرر IP العميل للباك عشان الـ rate limiting يشتغل لكل مستخدم مش على IP السيرفر
+  const clientIp =
+    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+    request.headers.get("x-real-ip") ||
+    undefined;
+  if (clientIp) headers.set("x-forwarded-for", clientIp);
 
   const body =
     request.method === "GET" || request.method === "HEAD"
@@ -57,13 +69,11 @@ async function proxyRequest(
     responseBody.toLowerCase().includes("no active run");
 
   if (!response.ok && !isExpectedNoActiveRun) {
+    // مبنطبعش الـ body (ممكن فيه باسوردات/بيانات شخصية)
     console.error("[backend proxy error]", {
       method: request.method,
-      backendUrl: backendUrl.toString(),
+      path: `/api/${backendPath}`,
       status: response.status,
-      statusText: response.statusText,
-      requestBodyPreview: body ? body.toString("utf8").slice(0, 500) : undefined,
-      responseBodyPreview: responseBody.slice(0, 1000),
     });
   }
 

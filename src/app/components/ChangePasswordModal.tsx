@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Eye, EyeOff, Loader2, X } from "lucide-react";
+import { getPasswordError } from "@/app/lib/password-policy";
 
 interface ChangePasswordModalProps {
   open: boolean;
@@ -48,8 +49,9 @@ export function ChangePasswordModal({
     if (!currentPassword || !newPassword || !confirmPassword) {
       return "All fields are required.";
     }
-    if (newPassword.length < 6) {
-      return "New password must be at least 6 characters.";
+    const passwordError = getPasswordError(newPassword);
+    if (passwordError) {
+      return `New password: ${passwordError.charAt(0).toLowerCase()}${passwordError.slice(1)}.`;
     }
     if (newPassword !== confirmPassword) {
       return "New password and confirmation do not match.";

@@ -1,5 +1,9 @@
+// في التطوير بنكلم الباك المحلي. في الـ production لازم تظبط NDEEF_BACKEND_URL (أو NEXT_PUBLIC_NDEEF_BACKEND_URL).
+// القيمة الافتراضية للـ production هي النشر القديم وبتتستبدل بأي قيمة في الـ env.
 const DEFAULT_BACKEND_ORIGIN =
-  "https://basel-ahmed-nazeef.hf.space";
+  process.env.NODE_ENV === "production"
+    ? "https://basel-ahmed-nazeef.hf.space"
+    : "http://localhost:5021";
 
 function normalizeOrigin(value: string | undefined) {
   return (value?.trim() || DEFAULT_BACKEND_ORIGIN).replace(/\/+$/, "");

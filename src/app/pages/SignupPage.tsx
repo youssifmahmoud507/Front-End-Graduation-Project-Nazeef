@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { getPasswordError, isPasswordValid } from "@/app/lib/password-policy";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   ArrowLeft,
@@ -241,11 +242,8 @@ function InlineError({ message }: { message?: string }) {
 }
 
 function PasswordStrength({ password }: { password: string }) {
-  const hasLetter = /[A-Za-z]/.test(password);
-  const hasNumber = /[0-9]/.test(password);
-  const isLong = password.length >= 6;
-  const isStrong = isLong && hasLetter && hasNumber;
-  const isFair = isLong && !isStrong;
+  const isStrong = isPasswordValid(password);
+  const isFair = !isStrong && password.length >= 8;
 
   const level = isStrong ? 3 : isFair ? 2 : password.length >= 3 ? 1 : 0;
   const label = isStrong ? "Strong" : isFair ? "Fair" : password.length >= 3 ? "Weak" : "";
@@ -344,7 +342,7 @@ export default function SignupPage({ initialRole }: { initialRole?: string | nul
       case "firstName": return value.trim().length >= 2;
       case "lastName": return value.trim().length >= 2;
       case "email": return /\S+@\S+\.\S+/.test(value);
-      case "password": return value.length >= 6 && /[A-Za-z]/.test(value) && /[0-9]/.test(value);
+      case "password": return isPasswordValid(value);
       case "phone": return /^[+]?20?\s*1[0-2|5]\s*\d{8}$|^0?1[0-2|5]\s*\d{8}$/.test(value.replace(/\s/g, ""));
       case "laundryName": return value.trim().length >= 3 && /[A-Za-z\u0600-\u06FF]/.test(value);
       default: return true;
@@ -366,11 +364,7 @@ export default function SignupPage({ initialRole }: { initialRole?: string | nul
         if (!/\S+@\S+\.\S+/.test(value)) return "Enter a valid email address";
         return "";
       case "password":
-        if (!value) return "Password is required";
-        if (value.length < 6) return "Must be at least 6 characters";
-        if (!/[A-Za-z]/.test(value)) return "Must include a letter";
-        if (!/[0-9]/.test(value)) return "Must include a number";
-        return "";
+        return getPasswordError(value);
       case "phone":
         if (!value.trim()) return "Phone number is required";
         if (!/^\+?20?\s*1[0-2|5]\s*\d{8}$|^0?1[0-2|5]\s*\d{8}$/.test(value.replace(/\s/g, ""))) {
@@ -766,7 +760,7 @@ export default function SignupPage({ initialRole }: { initialRole?: string | nul
                 <InputField
                   label="Create password"
                   type={showPwd ? "text" : "password"}
-                  placeholder="Min. 6 characters"
+                  placeholder="Min. 8 characters"
                   value={password}
                   onChange={(v) => {
                     setPassword(v);
