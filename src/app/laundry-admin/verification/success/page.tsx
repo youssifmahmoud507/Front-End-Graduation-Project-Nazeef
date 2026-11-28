@@ -80,7 +80,7 @@ function VerificationSuccessContent() {
       clearPendingLaundryVerificationSession();
     }
 
-    console.log(
+    if (process.env.NODE_ENV !== "production") console.log(
       "[Didit] Verification callback - Session:",
       resolvedSessionId,
       "Status:",

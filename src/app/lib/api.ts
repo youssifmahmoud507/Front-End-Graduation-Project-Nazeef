@@ -1,31 +1,7 @@
-import { laundries } from '../data/laundries';
-
 import { BACKEND_PROXY_BASE } from "@/app/lib/backend-url";
 
-const ENABLE_MOCK_LAUNDRY_FALLBACK = false;
 const LAUNDRY_RATING_UPDATED_EVENT = "nadeef:laundry-rating-updated";
 const LAUNDRY_RATING_CACHE_KEY = "nadeef:laundry-rating-cache";
-
-function getMockBackendLaundries(): BackendLaundryDto[] {
-  return laundries.map(l => ({
-    id: parseInt(l.id),
-    name: l.name,
-    address: l.address,
-    latitude: 30.0444, // Dummy coords
-    longitude: 31.2357,
-    status: l.status === 'active' ? 'Active' : 'Inactive',
-    availability: l.isAvailable ? 'Open' : 'Closed',
-    averageRating: l.rating,
-    totalReviews: l.reviews,
-    services: l.services.map((s, idx) => ({
-      id: parseInt(l.id) * 100 + idx,
-      serviceName: s.name,
-      category: s.category === 'wash' ? 'Wash' : s.category === 'dry_clean' ? 'DryCleaning' : s.category === 'iron' ? 'Iron' : 'Specialty',
-      price: s.price,
-      isAvailable: s.available
-    }))
-  }));
-}
 
 export class ApiError extends Error {
   status: number;
@@ -1370,17 +1346,6 @@ export async function chargeWalletRequest(token: string, amount: number) {
   );
 }
 
-export async function confirmWalletChargeRequest(token: string, merchantOrderId: string) {
-  return request<{ confirmed?: boolean; message?: string; Message?: string }>(
-    "/wallet/charge/confirm",
-    {
-      method: "POST",
-      body: JSON.stringify({ merchantOrderId }),
-    },
-    token,
-  );
-}
-
 export async function getWalletInfoRequest(token: string) {
   return request<BackendCustomerWalletInfoDto>("/wallet/info", undefined, token);
 }
@@ -1546,38 +1511,12 @@ export async function getLaundriesRequest(params?: {
   if (params?.minRating) query.set("MinRating", String(params.minRating));
   if (params?.sortBy) query.set("SortBy", params.sortBy);
 
-  try {
-    const response = await request<PaginatedResponse<BackendLaundryDto>>(
-      `/Laundries${query.toString() ? `?${query.toString()}` : ""}`,
-      undefined,
-      undefined,
-      { suppressErrorLog: true },
-    );
-    if (
-      ENABLE_MOCK_LAUNDRY_FALLBACK &&
-      (!response || !response.data || response.data.length === 0)
-    ) {
-      return {
-        pageIndex: params?.pageIndex || 1,
-        pageSize: params?.pageSize || 50,
-        totalCount: getMockBackendLaundries().length,
-        totalPages: 1,
-        data: getMockBackendLaundries()
-      };
-    }
-    return response;
-  } catch (error) {
-    if (!ENABLE_MOCK_LAUNDRY_FALLBACK) {
-      throw error;
-    }
-    return {
-      pageIndex: params?.pageIndex || 1,
-      pageSize: params?.pageSize || 50,
-      totalCount: getMockBackendLaundries().length,
-      totalPages: 1,
-      data: getMockBackendLaundries()
-    };
-  }
+  return request<PaginatedResponse<BackendLaundryDto>>(
+    `/Laundries${query.toString() ? `?${query.toString()}` : ""}`,
+    undefined,
+    undefined,
+    { suppressErrorLog: true },
+  );
 }
 
 export async function searchLaundriesRequest(params: {
@@ -1596,48 +1535,13 @@ export async function searchLaundriesRequest(params: {
   if (params.pageIndex) query.set("PageIndex", String(params.pageIndex));
   if (params.pageSize) query.set("PageSize", String(params.pageSize));
 
-  try {
-    const response = await request<PaginatedResponse<BackendLaundryDto>>(
-      `/Laundries/search?${query.toString()}`,
-    );
-    if (
-      ENABLE_MOCK_LAUNDRY_FALLBACK &&
-      (!response || !response.data || response.data.length === 0)
-    ) {
-      return {
-        pageIndex: params?.pageIndex || 1,
-        pageSize: params?.pageSize || 50,
-        totalCount: getMockBackendLaundries().length,
-        totalPages: 1,
-        data: getMockBackendLaundries()
-      };
-    }
-    return response;
-  } catch (error) {
-    if (!ENABLE_MOCK_LAUNDRY_FALLBACK) {
-      throw error;
-    }
-    return {
-      pageIndex: params?.pageIndex || 1,
-      pageSize: params?.pageSize || 50,
-      totalCount: getMockBackendLaundries().length,
-      totalPages: 1,
-      data: getMockBackendLaundries()
-    };
-  }
+  return request<PaginatedResponse<BackendLaundryDto>>(
+    `/Laundries/search?${query.toString()}`,
+  );
 }
 
 export async function getLaundryRequest(id: string | number) {
-  try {
-    return await request<BackendLaundryDto>(`/Laundries/${id}`);
-  } catch (error) {
-    if (!ENABLE_MOCK_LAUNDRY_FALLBACK) {
-      throw error;
-    }
-    const mock = getMockBackendLaundries().find(l => String(l.id) === String(id));
-    if (mock) return mock;
-    throw error;
-  }
+  return request<BackendLaundryDto>(`/Laundries/${id}`);
 }
 
 export async function getLaundryBundlesRequest(laundryId: string | number) {
@@ -1656,21 +1560,7 @@ export async function getBundleByIdRequest(bundleId: string) {
 }
 
 export async function getLaundryServicesRequest(id: string | number) {
-  try {
-    const res = await request<BackendServiceDto[]>(`/Laundries/${id}/services`);
-    if (ENABLE_MOCK_LAUNDRY_FALLBACK && (!res || res.length === 0)) {
-      const mock = getMockBackendLaundries().find(l => String(l.id) === String(id));
-      if (mock) return mock.services;
-    }
-    return res;
-  } catch (error) {
-    if (!ENABLE_MOCK_LAUNDRY_FALLBACK) {
-      throw error;
-    }
-    const mock = getMockBackendLaundries().find(l => String(l.id) === String(id));
-    if (mock) return mock.services;
-    throw error;
-  }
+  return request<BackendServiceDto[]>(`/Laundries/${id}/services`);
 }
 
 export async function getLaundryReviewsRequest(id: string | number) {

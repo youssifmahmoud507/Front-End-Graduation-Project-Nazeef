@@ -1,7 +1,7 @@
 {
-  "name": "@figma/my-make-file",
+  "name": "nazeef-frontend",
   "private": true,
-  "version": "0.0.1",
+  "version": "1.0.0",
   "type": "module",
   "scripts": {
     "build": "node --max-old-space-size=4096 ./node_modules/next/dist/bin/next build",
@@ -85,7 +85,7 @@
     "tailwindcss": "^4",
     "typescript": "^5"
   },
-  "description": "This is a code bundle for Laundry Service App UI. The original project is available at https://www.figma.com/design/vE59i07WsfLJ99Cg5BQhwX/Laundry-Service-App-UI.",
+  "description": "Nazeef (Nadeef) laundry service web app - Next.js frontend",
   "main": "index.js",
   "keywords": [],
   "author": "",

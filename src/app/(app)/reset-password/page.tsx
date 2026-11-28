@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { getPasswordError } from "@/app/lib/password-policy";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   AlertCircle,
@@ -48,8 +49,9 @@ export default function ResetPassword() {
       return;
     }
 
-    if (newPassword.length < 6) {
-      setError("Password must be at least 6 characters.");
+    const passwordError = getPasswordError(newPassword);
+    if (passwordError) {
+      setError(`Password: ${passwordError.toLowerCase()}.`);
       return;
     }
 
@@ -259,7 +261,7 @@ export default function ResetPassword() {
                       setNewPassword(e.target.value);
                       setError("");
                     }}
-                    placeholder="At least 6 characters"
+                    placeholder="8+ chars, upper, lower, number, symbol"
                     className={`w-full border-2 rounded-xl px-4 py-4 pl-12 pr-12 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-4 transition-all duration-300 ${
                       error
                         ? "border-red-300 focus:border-red-400 focus:ring-red-100 bg-red-50/30"

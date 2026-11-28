@@ -6,10 +6,14 @@ import { useAuth } from "@/app/context/AuthContext";
 import { Monogram } from "@/app/components/brand/Monogram";
 import { BACKEND_ORIGIN } from "@/app/lib/backend-url";
 
+// لوجات التشخيص (فيها بيانات صوت/نص) بتظهر في التطوير بس
+const debugLog = (...args: unknown[]) => {
+  if (process.env.NODE_ENV !== "production") console.log(...args);
+};
+
 const INPUT_RATE = 16000;
 const OUTPUT_RATE = 24000;
 const CHUNK_SAMPLES = 2048;
-const LEGACY_VOICE_WS_ORIGIN = "wss://basel-ahmed-nazeef.hf.space";
 
 function float32ToPcm16(input: Float32Array, inputRate: number): Int16Array {
   if (inputRate === INPUT_RATE) {
@@ -41,11 +45,11 @@ class PCMPlayer {
   }
 
   async start() {
-    console.log(`[PCMPlayer] Starting player. Context state: ${this.ctx.state}, currentTime: ${this.ctx.currentTime}`);
+    debugLog(`[PCMPlayer] Starting player. Context state: ${this.ctx.state}, currentTime: ${this.ctx.currentTime}`);
     if (this.ctx.state === "suspended") {
       try {
         await this.ctx.resume();
-        console.log(`[PCMPlayer] Context resumed successfully. State: ${this.ctx.state}`);
+        debugLog(`[PCMPlayer] Context resumed successfully. State: ${this.ctx.state}`);
       } catch (err) {
         console.error("[PCMPlayer] Failed to resume AudioContext during start:", err);
       }
@@ -59,7 +63,7 @@ class PCMPlayer {
     // Trigger resume in background to avoid blocking the synchronous audio scheduling queue calculation
     if (this.ctx.state === "suspended") {
       this.ctx.resume()
-        .then(() => console.log(`[PCMPlayer] Background resume completed. State: ${this.ctx.state}`))
+        .then(() => debugLog(`[PCMPlayer] Background resume completed. State: ${this.ctx.state}`))
         .catch((err) => console.error("[PCMPlayer] Background resume failed:", err));
     }
 
@@ -73,7 +77,7 @@ class PCMPlayer {
       }
 
       if (Math.random() < 0.05) {
-        console.log(
+        debugLog(
           `[PCMPlayer] Scheduling audio chunk. Samples: ${pcm16.length}, maxAmp: ${maxAmp.toFixed(
             4,
           )}, nextTime: ${this.nextTime.toFixed(4)}, currentTime: ${this.ctx.currentTime.toFixed(4)}, state: ${
@@ -107,13 +111,13 @@ class PCMPlayer {
   flush() {
     if (this.ctx) {
       this.nextTime = this.ctx.currentTime;
-      console.log(`[PCMPlayer] Flushed. nextTime reset to: ${this.nextTime}`);
+      debugLog(`[PCMPlayer] Flushed. nextTime reset to: ${this.nextTime}`);
     }
   }
 
   stop() {
     this.nextTime = 0;
-    console.log("[PCMPlayer] Stopped.");
+    debugLog("[PCMPlayer] Stopped.");
   }
 }
 
@@ -177,7 +181,7 @@ class PCMRecorder {
           if (val > maxVal) maxVal = val;
         }
         if (frameCount % 10 === 0) {
-          console.log(
+          debugLog(
             `[PCMRecorder] Fired AudioWorklet chunk. frame: ${frameCount}, samples: ${chunk.length}, maxAmp: ${maxVal.toFixed(
               4,
             )}`,
@@ -211,9 +215,6 @@ function buildVoiceWebSocketCandidates(token: string): string[] {
   const httpBase = BACKEND_ORIGIN;
   const wsBase = httpBase.replace(/^http:\/\//i, "ws://").replace(/^https:\/\//i, "wss://");
   urls.push(`${wsBase.replace(/\/$/, "")}/api/voice/socket?access_token=${encodeURIComponent(token)}`);
-
-  // Legacy fallback
-  urls.push(`${LEGACY_VOICE_WS_ORIGIN}/api/voice/socket?access_token=${encodeURIComponent(token)}`);
 
   return Array.from(new Set(urls));
 }
@@ -252,7 +253,7 @@ async function openVoiceSocketWithFallback(token: string): Promise<WebSocket> {
 
   for (const url of candidates) {
     try {
-      console.log("[Voice] Connecting to:", url.replace(/access_token=.*/, "access_token=***"));
+      debugLog("[Voice] Connecting to:", url.replace(/access_token=.*/, "access_token=***"));
       return await openVoiceSocket(url);
     } catch (error) {
       lastError = error;
@@ -337,10 +338,10 @@ export function VoiceCallWidget({
 
   const startMicStreaming = useCallback((ws: WebSocket, stream: MediaStream, audioContext: AudioContext) => {
     if (micStartedRef.current) {
-      console.log("[Voice] startMicStreaming called but micStartedRef is already true. Skipping initialization.");
+      debugLog("[Voice] startMicStreaming called but micStartedRef is already true. Skipping initialization.");
       return;
     }
-    console.log("[Voice] startMicStreaming - Initializing PCMRecorder with sampleRate:", audioContext.sampleRate, "state:", audioContext.state);
+    debugLog("[Voice] startMicStreaming - Initializing PCMRecorder with sampleRate:", audioContext.sampleRate, "state:", audioContext.state);
     micStartedRef.current = true;
     recorderRef.current = new PCMRecorder(audioContext);
     void recorderRef.current.start(stream, (pcm) => {
@@ -350,7 +351,7 @@ export function VoiceCallWidget({
       }
       if (isMutedRef.current || isAssistantSpeakingRef.current) return;
       if (Math.random() < 0.05) {
-        console.log(`[Voice] Sending PCM chunk to backend: ${pcm.length} samples, bytes: ${pcm.byteLength}`);
+        debugLog(`[Voice] Sending PCM chunk to backend: ${pcm.length} samples, bytes: ${pcm.byteLength}`);
       }
       ws.send(pcm.buffer);
     });
@@ -419,7 +420,7 @@ export function VoiceCallWidget({
               ? Math.max(0, (player.getNextTime() - audioCtx.currentTime) * 1000) + 150
               : 150;
 
-            console.log(`[Voice] Turn complete. Delaying mic unmute by ${delayMs.toFixed(0)}ms to let final audio play out.`);
+            debugLog(`[Voice] Turn complete. Delaying mic unmute by ${delayMs.toFixed(0)}ms to let final audio play out.`);
 
             setTimeout(() => {
               if (statusRef.current === "active") {
@@ -515,7 +516,7 @@ export function VoiceCallWidget({
         // Start keep-alive ping loop every 25 seconds to prevent Azure Container App TCP idle timeout
         pingIntervalRef.current = setInterval(() => {
           if (wsRef.current?.readyState === WebSocket.OPEN) {
-            console.log("[Voice] Sending keep-alive ping to server.");
+            debugLog("[Voice] Sending keep-alive ping to server.");
             wsRef.current.send(JSON.stringify({ type: "ping" }));
           }
         }, 25000);
@@ -529,7 +530,7 @@ export function VoiceCallWidget({
               }
               const pcm16 = new Int16Array(event.data, 0, Math.floor(byteLen / 2));
               if (Math.random() < 0.05) {
-                console.log(`[Voice] Received binary audio packet from backend: ${byteLen} bytes, decoded to ${pcm16.length} samples.`);
+                debugLog(`[Voice] Received binary audio packet from backend: ${byteLen} bytes, decoded to ${pcm16.length} samples.`);
               }
               playerRef.current?.play(pcm16);
             } catch (err) {
@@ -538,7 +539,7 @@ export function VoiceCallWidget({
             return;
           }
           if (typeof event.data !== "string") return;
-          console.log("[Voice] Received websocket text message from backend:", event.data);
+          debugLog("[Voice] Received websocket text message from backend:", event.data);
           try {
             handleServerMessage(JSON.parse(event.data) as VoiceMsg, ws);
           } catch (err) {
@@ -549,7 +550,7 @@ export function VoiceCallWidget({
         // Flush any early messages that were buffered on the socket
         const early = (ws as any)._earlyMessages as MessageEvent[];
         if (early && early.length > 0) {
-          console.log(`[Voice] Flushing ${early.length} early buffered messages`);
+          debugLog(`[Voice] Flushing ${early.length} early buffered messages`);
           for (const msgEvent of early) {
             ws.onmessage?.(msgEvent);
           }
@@ -609,7 +610,7 @@ export function VoiceCallWidget({
     // Periodic checker to auto-resume AudioContext if it gets suspended
     checkIntervalRef.current = setInterval(() => {
       if (audioCtxRef.current && audioCtxRef.current.state === "suspended") {
-        console.log("[Voice] AudioContext is suspended. Attempting periodic auto-resume...");
+        debugLog("[Voice] AudioContext is suspended. Attempting periodic auto-resume...");
         audioCtxRef.current.resume().catch((err) => console.warn("[Voice] Periodic auto-resume failed:", err));
       }
     }, 5000);
@@ -617,7 +618,7 @@ export function VoiceCallWidget({
     // Gesture auto-resumer on user click or touch
     const handleGesture = () => {
       if (audioCtxRef.current && audioCtxRef.current.state === "suspended") {
-        console.log("[Voice] Resuming AudioContext on user gesture (click/touch)");
+        debugLog("[Voice] Resuming AudioContext on user gesture (click/touch)");
         audioCtxRef.current.resume().catch((err) => console.error("[Voice] Gesture auto-resume failed:", err));
       }
     };

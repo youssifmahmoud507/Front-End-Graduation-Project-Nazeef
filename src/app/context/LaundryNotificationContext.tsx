@@ -200,7 +200,7 @@ export function LaundryNotificationProvider({ children }: { children: ReactNode 
           return;
         }
 
-        console.log("SignalR Connection established for Laundry Notifications");
+        if (process.env.NODE_ENV !== "production") console.log("SignalR Connection established for Laundry Notifications");
         setConnection(conn);
       } catch (err: unknown) {
         console.warn("Realtime notifications unavailable, falling back to polling.", err);

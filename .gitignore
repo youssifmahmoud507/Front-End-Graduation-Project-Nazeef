@@ -13,3 +13,13 @@ build/
 .vscode/
 .next
 node_modules
+
+# Environment files (never commit secrets)
+.env
+.env.*
+!.env.example
+
+# Build artifacts / logs
+*.tsbuildinfo
+ts_errors*.log
+npm-debug.log*

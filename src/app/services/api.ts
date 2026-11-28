@@ -1,5 +1,6 @@
 import { getStoredAuthToken } from "@/app/lib/auth-storage";
 import { BACKEND_API_BASE, BACKEND_PROXY_BASE } from "@/app/lib/backend-url";
+import { shouldBypassVerificationInDev } from "@/app/lib/verification-dev";
 
 // When running on the browser, use the local Next.js rewrite proxy. When running on the server, hit the backend directly.
 export const BASE_URL =
@@ -489,6 +490,14 @@ export async function syncVerificationStatus(
 }
 
 export async function completeVerification(): Promise<ApiResult<VerificationCompletionResponse>> {
+  // الإكمال اليدوي بيتخطى Didit، والباك بيقفله افتراضياً. مسموح بس في التطوير المحلي لما Didit مش مفعّل.
+  if (!shouldBypassVerificationInDev()) {
+    return {
+      isSuccess: false,
+      error: "Identity verification is not complete yet. Please finish the verification steps.",
+    };
+  }
+
   let res: Response;
 
   try {
